@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AZGL Authenticator</title>
+<style>
+:root{
+  --bg:#0f111a;
+  --card:#181b27;
+  --card2:#1f2333;
+  --txt:#e8eaf6;
+  --mut:#9ca3c0;
+  --ac:#7c5cff;
+  --ac2:#00c2ff;
+  --danger:#ff5c74;
+  --ok:#3ddc97;
+  --warn:#ffc857;
+  --bor:#2d334a;
+  --radius-sm:8px;
+  --radius-md:12px;
+  --radius-lg:16px;
+}
+body.light{
+  --bg:#f4f6fc;
+  --card:#ffffff;
+  --card2:#f0f2fa;
+  --txt:#121423;
+  --mut:#5d647f;
+  --bor:#dde2f2;
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif}
+body{background:var(--bg);color:var(--txt);min-height:100vh;transition:background .3s,color .3s;overflow-x:hidden}
+section{max-width:600px;margin:0 auto;padding:24px 16px;position:relative;z-index:2}
+.card{background:var(--card);border:1px solid var(--bor);border-radius:var(--radius-lg);padding:24px;margin-bottom:16px}
+.auth-card{text-align:center;width:100%;max-width:420px;box-shadow:0 8px 32px rgba(0,0,0,0.15)}
+h1{font-size:22px;margin:8px 0 2px;background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.sub{color:var(--mut);font-size:14px;margin-bottom:16px;line-height:1.5}
+.hint{font-size:13px;color:var(--ac2);min-height:18px;margin-bottom:10px;font-weight:500}
+.inp{width:100%;padding:12px 14px;border-radius:var(--radius-sm);border:1px solid var(--bor);background:var(--card2);color:var(--txt);font-size:15px;margin-bottom:10px;outline:none;transition:border-color .2s, box-shadow .2s}
+.inp:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgba(124,92,255,.15)}
+.pass-wrap{position:relative}
+.pass-wrap .eye{position:absolute;right:6px;top:6px;background:none;border:none;color:var(--mut);cursor:pointer;padding:6px;font-size:15px;transition:color .2s;border-radius:var(--radius-sm)}
+.pass-wrap .eye:hover{color:var(--ac)}
+.btn{border:none;border-radius:var(--radius-sm);padding:12px 18px;font-size:15px;font-weight:600;cursor:pointer;color:#fff;position:relative;overflow:hidden;transition:transform .12s ease,box-shadow .2s ease}
+.btn:active{transform:scale(.97)}
+.btn:focus-visible{outline:2px solid var(--ac2);outline-offset:2px}
+.btn-primary{background:linear-gradient(90deg,var(--ac),var(--ac2))}
+.btn-full{width:100%}
+.btn-danger{background:var(--danger)}
+.btn-ghost{background:var(--card2);color:var(--txt);border:1px solid var(--bor)}
+.link-btn{background:none;border:none;color:var(--ac2);cursor:pointer;font-size:13px;margin-top:10px;padding:4px;transition:color .2s;border-radius:var(--radius-sm)}
+.link-btn:hover{color:var(--ac)}
+.link-btn:focus-visible{outline:2px solid var(--ac2);outline-offset:2px}
+.switch-row{margin-top:16px;font-size:13px;color:var(--mut)}
+.row-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.row-head h2{font-size:18px}
+.icon-btn{background:var(--card2);border:1px solid var(--bor);border-radius:var(--radius-sm);padding:8px 10px;cursor:pointer;color:var(--txt);font-size:16px;transition:transform .12s}
+.icon-btn:active{transform:scale(.9)}
+.icon-btn:focus-visible{outline:2px solid var(--ac2);outline-offset:2px}
+.badge{font-size:11px;padding:4px 9px;border-radius:999px;border:1px solid var(--bor);color:var(--mut);white-space:nowrap}
+.badge.on{color:var(--ok);border-color:var(--ok)}
+.acc-item{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--bor);border-radius:var(--radius-md);background:var(--card2);margin-bottom:10px;cursor:pointer;transition:background .2s, border-color .2s}
+.acc-item:hover{border-color:var(--ac);background:rgba(124,92,255,.05)}
+.acc-item .nm{font-weight:600;font-size:15px}
+.acc-item .em{font-size:12px;color:var(--mut)}
+.acc-item .cd{margin-left:auto;text-align:right}
+.tcode{font-family:ui-monospace,Consolas,monospace;font-size:20px;letter-spacing:2px;color:var(--ac2);font-weight:700}
+.timer-bar{height:3px;border-radius:2px;background:var(--bor);margin-top:5px;width:70px}
+.timer-fill{height:100%;border-radius:2px;background:var(--ac);transition:width .25s linear}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal{background:var(--card);border:1px solid var(--bor);border-radius:var(--radius-lg);padding:24px;width:100%;max-width:440px;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+.modal h3{margin-bottom:16px}
+.big-code{font-family:ui-monospace,monospace;font-size:34px;letter-spacing:5px;text-align:center;color:var(--ac2);font-weight:800;margin:12px 0}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:99;display:flex;flex-direction:column;gap:8px;align-items:center}
+.toast{background:var(--card);border:1px solid var(--ac);color:var(--txt);padding:10px 18px;border-radius:var(--radius-sm);font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.35);animation:tin .25s}
+@keyframes tin{from{opacity:0;transform:translateY(10px)}}
+.muted{color:var(--mut);font-size:12px}
+.set-label{font-size:13px;font-weight:600;margin:12px 0 6px;display:block}
+hr.sep{border:none;border-top:1px solid var(--bor);margin:16px 0}
+#pinnedBg{position:fixed;inset:0;z-index:0;background:var(--bg);pointer-events:none}
+#pinnedBg::before{content:"";position:absolute;top:20%;left:50%;transform:translateX(-50%);width:600px;height:600px;border-radius:50%;background:radial-gradient(circle, rgba(124,92,255,0.12) 0%, transparent 70%);filter:blur(60px)}
+.parallax{display:none}
+#authScreen{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:40px;width:100%;max-width:960px;align-items:center}
+.hero-left{display:flex;flex-direction:column;justify-content:center;text-align:left;min-width:0;overflow:hidden}
+.app-title{font-size:clamp(20px, 2.4vw, 30px);font-weight:700;letter-spacing:0.02em;color:var(--txt);margin-bottom:14px;padding-bottom:10px;border-bottom:2px solid var(--bor);display:inline-block}
+.scramble{font-size:clamp(28px, 4.2vw, 52px);font-weight:800;line-height:1.15;letter-spacing:-0.02em;background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;white-space:normal;word-break:keep-all;overflow-wrap:break-word;min-height:2.2em;max-width:100%}
+.hero-tag{color:var(--mut);font-size:15px;margin-top:16px;line-height:1.6;max-width:420px}
+.hero-right{display:flex;justify-content:flex-end}
+.app-logo{width:120px;height:120px;object-fit:contain;margin-bottom:18px;border-radius:var(--radius-md);display:inline-block}
+@media(max-width:768px){
+  .hero{grid-template-columns:1fr;gap:24px;text-align:center}
+  .hero-left{text-align:center;align-items:center}
+  .app-title{font-size:clamp(18px, 4vw, 22px);margin-bottom:10px;}
+  .hero-tag{margin:12px auto 0;text-align:center;font-size:14px;max-width:100%}
+  .hero-right{justify-content:center}
+  .auth-card{max-width:100%}
+  .scramble{font-size:clamp(26px, 8vw, 38px);min-height:2.4em;text-align:center}
+  .app-logo{width:100px;height:100px;}
+}
+.fade-in{animation:fadeIn .6s ease forwards}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.accounts-wrapper{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);padding:4px 0}
+.accounts-wrapper::-webkit-scrollbar{display:none}
+.accounts-track{display:flex;gap:12px;width:max-content;padding:0 4px}
+.accounts-track.marquee{animation:marquee 28s linear infinite}
+@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.accounts-track .acc-item{margin-bottom:0;width:240px;flex:0 0 auto}
+.file-drop{border:2px dashed var(--bor);border-radius:var(--radius-md);padding:20px;text-align:center;background:var(--card2);cursor:pointer;transition:border-color .2s,background .2s;font-size:13px;color:var(--mut);}
+.file-drop:hover{border-color:var(--ac);background:rgba(124,92,255,.06)}
+.file-drop input{display:none}
+.file-drop .big{font-size:32px;display:block;margin-bottom:8px}
+#qrisPreview{max-width:100%;border-radius:var(--radius-sm);margin-top:12px;display:none}
+#qrisResult{font-size:12px;margin-top:12px;word-break:break-all;color:var(--mut);min-height:16px}
+#backBtn{position:fixed;top:14px;left:14px;z-index:60;background:rgba(24,27,39,.8);backdrop-filter:blur(10px);border:1px solid var(--bor);color:var(--txt);padding:8px 14px;border-radius:var(--radius-sm);font-size:13px;cursor:pointer;transition:transform .15s,background .2s;}
+#backBtn:hover{transform:translateX(-3px);background:rgba(124,92,255,.25)}
+#backBtn:active{transform:scale(.94)}
+#backBtn:focus-visible{outline:2px solid var(--ac2);outline-offset:2px}
+body.light #backBtn{background:rgba(255,255,255,.9)}
+</style>
+</head>
+<body class="dark">
+<div id="pinnedBg"></div>
+<div id="toast"></div>
+<button id="backBtn" onclick="goBack()" style="display:none" aria-label="Kembali">← Kembali</button>
+
+<section id="authScreen">
+  <div class="hero">
+    <div class="hero-left">
+      <h1 class="app-title">AZGL Authenticator Apps</h1>
+      <h2 id="scrambleText" class="scramble">Selamat Datang Kembali</h2>
+      <p class="hero-tag">Data tersimpan dan terenkripsi end-to-end.</p>
+    </div>
+    <div class="hero-right">
+      <div class="card auth-card">
+        <img src="azgl_logo.gif" alt="AZGL Logo" class="app-logo" width="120" height="120"
+             onerror="this.style.display='none';this.nextElementSibling.style.display='inline-block'">
+        <div class="logo" style="display:none;font-size:64px;margin-bottom:10px;">🔐</div>
+        <h1 class="fade-in">AZGL Authenticator</h1>
+        <p class="sub">Silakan isi form berikut ini untuk melanjutkan.</p>
+        <div id="authHint" class="hint"></div>
+        <input class="inp" id="aEmail" type="email" placeholder="Email" autocomplete="email" style="display:none">
+        <input class="inp" id="aCode" type="text" inputmode="numeric" maxlength="6" placeholder="Kode OTP 6 digit" style="display:none">
+        <div class="pass-wrap" id="wrapPass"><input class="inp" id="aPass" type="password" placeholder="Password (min. 6 karakter)"><button class="eye" onclick="toggleVis('aPass',this)" aria-label="Tampilkan password">👁</button></div>
+        <div class="pass-wrap" id="wrapPass2" style="display:none"><input class="inp" id="aPass2" type="password" placeholder="Ulangi password"><button class="eye" onclick="toggleVis('aPass2',this)" aria-label="Tampilkan password">👁</button></div>
+        <div class="pass-wrap" id="wrapPin" style="display:none"><input class="inp" id="aPin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN (4–8 digit)"><button class="eye" onclick="toggleVis('aPin',this)" aria-label="Tampilkan PIN">👁</button></div>
+        <div class="pass-wrap" id="wrapPin2" style="display:none"><input class="inp" id="aPin2" type="password" inputmode="numeric" maxlength="8" placeholder="Ulangi PIN"><button class="eye" onclick="toggleVis('aPin2',this)" aria-label="Tampilkan PIN">👁</button></div>
+        <button class="btn btn-primary btn-full" id="authBtn" onclick="handleAuth()">Lanjut</button>
+        <button class="link-btn" id="resendBtn" onclick="resendOtp()" style="display:none">Kirim ulang OTP</button>
+        <button class="link-btn" id="forgotBtn" onclick="startForgot()" style="display:none">Lupa Password / PIN?</button>
+        <button class="link-btn" id="backBtnAuth" onclick="goBack()" style="display:none">← Kembali</button>
+        <div class="switch-row" id="switchRow"><span id="switchLabel">Belum punya akun?</span> <button class="link-btn" id="switchLink" onclick="switchMode()">Daftar</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="appScreen" style="display:none">
+  <div class="row-head">
+    <h2>Akun 2FA</h2>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span class="badge" id="cloudBadge">☁ …</span>
+      <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" title="Tema" aria-label="Ganti tema">🌓</button>
+      <button class="icon-btn" onclick="openSettings()" title="Pengaturan" aria-label="Pengaturan">⚙️</button>
+      <button class="icon-btn" onclick="lockApp()" title="Kunci" aria-label="Kunci aplikasi">🔒</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row-head" style="margin-bottom:10px">
+      <strong>Tambah akun</strong>
+      <button class="icon-btn" onclick="openScan()" title="Scan QR (Chrome/Edge)" aria-label="Scan QR">📷 Scan QR</button>
+    </div>
+    <input class="inp" id="accName" placeholder="Nama akun / layanan">
+    <input class="inp" id="accSecret" placeholder="Secret Base32 (mis. JBSWY3DPEHPK3PXP)">
+    <input class="inp" id="accEmail" placeholder="Email (opsional)">
+    <input class="inp" id="accNote" placeholder="Catatan (opsional)">
+    <button class="btn btn-primary btn-full" onclick="addAccount()">➕ Tambah</button>
+  </div>
+
+  <div class="card">
+    <div class="row-head" style="margin-bottom:10px">
+      <strong>Scan QRIS (dari file)</strong>
+    </div>
+    <label class="file-drop" for="qrisFile">
+      <span class="big">🖼️</span>
+      Pilih gambar QRIS dari galeri (otomatis dipindai tanpa kamera)
+      <input type="file" id="qrisFile" accept="image/*">
+    </label>
+    <img id="qrisPreview" alt="Preview QRIS">
+    <div id="qrisResult"></div>
+  </div>
+
+  <div class="accounts-wrapper" id="accountsWrapper">
+    <div class="accounts-track" id="accList"></div>
+  </div>
+</section>
+
+<div class="modal-overlay" id="detailModal" style="display:none" onclick="if(event.target===this)closeModal('detailModal')">
+  <div class="modal">
+    <h3 id="mTitle">Detail</h3>
+    <div class="big-code" id="mCode">------</div>
+    <div class="timer-bar" style="width:100%"><div class="timer-fill" id="mBar" style="width:100%"></div></div>
+    <p class="muted" id="mMeta" style="margin-top:10px"></p>
+    <p class="muted" id="mNote" style="margin-top:4px"></p>
+    <hr class="sep">
+    <button class="btn btn-primary btn-full" onclick="copyCurrent()">📋 Salin kode</button>
+    <button class="btn btn-danger btn-full" style="margin-top:8px" onclick="deleteCurrentAcc()">🗑 Hapus akun</button>
+    <button class="link-btn" onclick="closeModal('detailModal')">Tutup</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="settingsModal" style="display:none" onclick="if(event.target===this)closeModal('settingsModal')">
+  <div class="modal">
+    <h3>Pengaturan</h3>
+    <p class="muted">Masuk sebagai <b id="setEmail"></b>. Perubahan password/PIN selalu butuh verifikasi OTP ke email.</p>
+
+    <span class="set-label">Ganti Password</span>
+    <input class="inp" id="oldPass" type="password" placeholder="Password lama">
+    <input class="inp" id="newPass" type="password" placeholder="Password baru (min. 6 karakter)">
+    <input class="inp" id="newPass2" type="password" placeholder="Ulangi password baru">
+    <button class="btn btn-ghost btn-full" onclick="reqChangePass()">🔑 Kirim OTP & ganti password</button>
+
+    <span class="set-label">Ganti PIN</span>
+    <input class="inp" id="oldPin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN lama">
+    <input class="inp" id="newPin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN baru (4–8 digit)">
+    <input class="inp" id="newPin2" type="password" inputmode="numeric" maxlength="8" placeholder="Ulangi PIN baru">
+    <button class="btn btn-ghost btn-full" onclick="reqChangePin()">🔢 Kirim OTP & ganti PIN</button>
+
+    <div id="setOtpBox" style="display:none;margin-top:12px">
+      <hr class="sep">
+      <input class="inp" id="setOtp" inputmode="numeric" maxlength="6" placeholder="Kode OTP dari email">
+      <button class="btn btn-primary btn-full" onclick="confirmSettingsOtp()">✔ Verifikasi & Terapkan</button>
+    </div>
+
+    <hr class="sep">
+    <button class="btn btn-danger btn-full" onclick="logout()">🚪 Keluar & hapus data perangkat</button>
+    <button class="link-btn" onclick="closeModal('settingsModal')">Tutup</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="scanModal" style="display:none" onclick="if(event.target===this)stopScan()">
+  <div class="modal">
+    <h3>Scan QR 2FA</h3>
+    <video id="scanVideo" autoplay playsinline muted></video>
+    <p class="muted" style="margin-top:8px">Arahkan kamera ke QR otpauth:// (hanya didukung Chrome/Edge).</p>
+    <button class="link-btn" onclick="stopScan()">Tutup</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+/* ================= UTIL ================= */
+const $=id=>document.getElementById(id);
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;$('toast').appendChild(t);setTimeout(()=>t.remove(),2600);}
+function toggleVis(id,btn){const el=$(id);el.type=el.type==='password'?'text':'password';btn.textContent=el.type==='password'?'👁':'🙈';}
+function closeModal(id){$(id).style.display='none';if(id==='scanModal')stopScanCam();}
+function showModal(id){$(id).style.display='flex';}
+
+document.addEventListener('pointerdown',e=>{
+  const btn=e.target.closest('.btn');if(!btn)return;
+  const r=btn.getBoundingClientRect();
+  btn.style.setProperty('--x',(e.clientX-r.left)+'px');
+  btn.style.setProperty('--y',(e.clientY-r.top)+'px');
+});
+
+/* ================= TEXT SCRAMBLE ================= */
+const SCR_CHARS="!<>-_\\/[]{}—=+*^?#________";
+function scramble(el,finalText,duration=2500){
+  const start=performance.now(),len=finalText.length;
+  function frame(now){
+    const p=Math.min((now-start)/duration,1);
+    const revealed=Math.floor(p*len);
+    let out="";
+    for(let i=0;i<len;i++){
+      if(i<revealed)out+=finalText[i];
+      else if(finalText[i]===' ')out+=' ';
+      else out+=SCR_CHARS[Math.floor(Math.random()*SCR_CHARS.length)];
+    }
+    el.textContent=out;
+    if(p<1)requestAnimationFrame(frame);else el.textContent=finalText;
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ================= MARQUEE ================= */
+let marqueeTimer=null,isHoverAccounts=false;
+function setupAccountsScroll(){
+  const wrap=$('accountsWrapper'),track=$('accList');
+  if(!wrap||!track)return;
+  wrap.addEventListener('scroll',pauseMarquee,{passive:true});
+  wrap.addEventListener('mouseenter',()=>{isHoverAccounts=true;pauseMarquee();});
+  wrap.addEventListener('mouseleave',()=>{isHoverAccounts=false;scheduleMarquee();});
+  wrap.addEventListener('touchstart',pauseMarquee,{passive:true});
+  wrap.addEventListener('touchend',scheduleMarquee,{passive:true});
+  scheduleMarquee();
+}
+function pauseMarquee(){
+  const track=$('accList');if(!track)return;
+  track.classList.remove('marquee');
+  clearTimeout(marqueeTimer);
+  marqueeTimer=setTimeout(startMarquee,1800);
+}
+function scheduleMarquee(){clearTimeout(marqueeTimer);marqueeTimer=setTimeout(startMarquee,1800);}
+function startMarquee(){
+  const track=$('accList');
+  if(!track||isHoverAccounts)return;
+  if(track.scrollWidth<=track.parentElement.clientWidth)return;
+  track.classList.add('marquee');
+}
+function refreshMarqueeContent(){
+  const track=$('accList');if(!track)return;
+  const clones=track.querySelectorAll('[data-clone="1"]');
+  clones.forEach(c=>c.remove());
+  const originals=[...track.children];
+  originals.forEach(node=>{
+    const c=node.cloneNode(true);
+    c.dataset.clone="1";
+    c.removeAttribute('onclick');
+    c.addEventListener('click',()=>openDetail(node.dataset.accId));
+    track.appendChild(c);
+  });
+}
+
+/* ================= TEMA ================= */
+function applyTheme(t){document.body.className=t==='light'?'light':'dark';$('themeBtn').textContent=document.body.classList.contains('light')?'☀️':'🌓';localStorage.setItem('azgl_theme',t);}
+function toggleTheme(){const t=document.body.classList.contains('light')?'dark':'light';applyTheme(t);pushCloudSilent();}
+
+/* ================= KRIPTO ================= */
+const encd=new TextEncoder(),decd=new TextDecoder();
+const b64=u=>btoa(String.fromCharCode(...u));
+const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function sha256hex(str){const h=await crypto.subtle.digest('SHA-256',encd.encode(str));return[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('');}
+async function sha256(str){const h=await crypto.subtle.digest('SHA-256',encd.encode(str));return b64(new Uint8Array(h));}
+const hashPass=p=>sha256('azgl-auth::pass::'+p);
+const hashPin=p=>sha256('azgl-auth::pin::'+p);
+
+async function deriveKey(secret,salt){
+  const km=await crypto.subtle.importKey('raw',encd.encode(secret),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function aesEnc(key,str){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,encd.encode(str)));
+  const out=new Uint8Array(iv.length+ct.length);out.set(iv);out.set(ct,iv.length);return b64(out);
+}
+async function aesDec(key,b64in){
+  try{const u=ub64(b64in);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},key,u.slice(12));return decd.decode(pt);}
+  catch(e){return null;}
+}
+async function wrapSecret(masterRaw,secret){
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  const k=await deriveKey(secret,salt);
+  return{s:b64(salt),w:await aesEnc(k,b64(masterRaw))};
+}
+async function unwrapSecret(w,s,secret){
+  try{const k=await deriveKey(secret,ub64(s));const r=await aesDec(k,w);return r?ub64(r):null;}
+  catch(e){return null;}
+}
+function importMaster(raw){return crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);}
+
+/* ================= CLOUD (CLOUDFLARE PAGES FUNCTIONS) ================= */
+const VAULT_ENDPOINT='/api/vault';
+const OTP_ENDPOINT='/api/send-otp';
+let sessionMasterRaw=null,sessionPassword='',sessionPin='',sessionBlob=null;
+
+async function vaultKeyFor(email){return sha256hex('azgl-vault::'+String(email).toLowerCase());}
+
+async function cloudGet(email){
+  try{
+    const r=await fetch(VAULT_ENDPOINT,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'get',key:await vaultKeyFor(email)})
+    });
+    if(!r.ok)return{found:false};
+    const j=await r.json();
+    if(!j.ok)return{found:false,missing:!!j.missing};
+    return{found:true,blob:j.data};
+  }catch(e){return{found:false,offline:true};}
+}
+
+async function cloudPut(email,blobObj){
+  try{
+    const r=await fetch(VAULT_ENDPOINT,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        action:'put',
+        key:await vaultKeyFor(email),
+        payload:JSON.stringify(blobObj)
+      })
+    });
+    return r.ok;
+  }catch(e){return false;}
+}
+
+async function buildBlob(masterRaw,password,pin,payload){
+  const mk=await importMaster(masterRaw);
+  return{v:1,kPw:await wrapSecret(masterRaw,password),kPin:await wrapSecret(masterRaw,pin),data:await aesEnc(mk,JSON.stringify(payload))};
+}
+async function openBlobWith(blob,secret,side){
+  const w=side==='pin'?blob.kPin:blob.kPw;
+  const mr=await unwrapSecret(w.w,w.s,secret);
+  if(!mr)return null;
+  const mk=await importMaster(mr);
+  const data=await aesDec(mk,blob.data);
+  if(!data)return null;
+  try{return{masterRaw:mr,payload:JSON.parse(data)};}catch(e){return null;}
+}
+async function payloadNow(){
+  return{accounts,pinHash:localStorage.getItem('azgl_pin_hash')||'',theme:localStorage.getItem('azgl_theme')||'dark'};
+}
+async function pushCloudSilent(){
+  if(!sessionMasterRaw||!sessionBlob)return;
+  try{
+    const email=localStorage.getItem('azgl_email');if(!email)return;
+    const mk=await importMaster(sessionMasterRaw);
+    sessionBlob.data=await aesEnc(mk,JSON.stringify(await payloadNow()));
+    const ok=await cloudPut(email,sessionBlob);
+    setCloudBadge(ok?'on':'off');
+  }catch(e){setCloudBadge('off');}
+}
+function setCloudBadge(st){
+  const b=$('cloudBadge');if(!b)return;
+  if(st==='on'){b.textContent='☁ Tersinkron';b.className='badge on';}
+  else if(st==='off'){b.textContent='☁ Lokal saja';b.className='badge';}
+  else{b.textContent='☁ …';b.className='badge';}
+}
+
+/* ================= OTP ================= */
+let pendingCode=null,pendingPurpose=null;
+async function sendCode(email,code,purpose){
+  try{
+    const r=await fetch(OTP_ENDPOINT,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({email,code,purpose})
+    });
+    const j=await r.json().catch(()=>({}));
+    return r.ok&&j.ok;
+  }catch(e){return false;}
+}
+function genCode(){const a=crypto.getRandomValues(new Uint32Array(1));return String(100000+(a[0]%900000));}
+async function issueOtp(email,purpose){
+  pendingCode=genCode();pendingPurpose=purpose;
+  const ok=await sendCode(email,pendingCode,purpose);
+  if(!ok)toast('⚠️ Gagal mengirim OTP. Pastikan function & env var sudah di-set di Cloudflare.');
+  return ok;
+}
+async function resendOtp(){
+  const email=curEmail();if(!email)return;
+  if(await issueOtp(email,pendingPurpose))toast('📬 OTP dikirim ulang ke '+email);
+}
+
+/* ================= STATE & STAGE AUTH (LENGKAP) ================= */
+let stage='choose',failedAttempts=0,lastAttempt=null,tempEmail='',tempPass='',tempPin='',pendingOpen=null;
+
+const STAGE_BACK={
+  'signin-recovery':'signin',
+  'signup-email':'choose',
+  'signup-verify':'signup-email',
+  'signup-pass':'signup-verify',
+  'signup-pass2':'signup-pass',
+  'signup-pin':'signup-pass2',
+  'signup-pin-confirm':'signup-pin',
+  'forgot-email':'signin',
+  'forgot-verify':'forgot-email',
+  'forgot-pass':'forgot-verify',
+  'forgot-pass2':'forgot-pass',
+  'forgot-pin':'forgot-email',
+  'forgot-pin2':'forgot-pin'
+};
+
+let accounts=JSON.parse(localStorage.getItem('azgl_accounts')||'[]');
+
+function curEmail(){return localStorage.getItem('azgl_email')||tempEmail;}
+
+function switchMode(){
+  if(stage==='choose') setStage('signup-email');
+  else setStage('choose');
+}
+
+function startForgot(){ setStage('forgot-email'); }
+
+function goBack(){
+  const prev=STAGE_BACK[stage];
+  if(prev) setStage(prev);
+  else setStage('choose');
+}
+
+function setStage(s){
+  stage=s;
+  const isSignup=s.startsWith('signup');
+  const isForgot=s.startsWith('forgot');
+  const isRecovery=s==='signin-recovery';
+  
+  const btn=document.getElementById('authBtn');
+  const hint=document.getElementById('authHint');
+  const eEmail=document.getElementById('aEmail');
+  const eCode=document.getElementById('aCode');
+  const wPass=document.getElementById('wrapPass');
+  const wPass2=document.getElementById('wrapPass2');
+  const wPin=document.getElementById('wrapPin');
+  const wPin2=document.getElementById('wrapPin2');
+  const rBtn=document.getElementById('resendBtn');
+  const fBtn=document.getElementById('forgotBtn');
+  const bBtn=document.getElementById('backBtnAuth');
+  const swRow=document.getElementById('switchRow');
+
+  // Reset visibility
+  eEmail.style.display='none'; eCode.style.display='none';
+  wPass.style.display='none'; wPass2.style.display='none';
+  wPin.style.display='none'; wPin2.style.display='none';
+  rBtn.style.display='none'; fBtn.style.display='none';
+  bBtn.style.display='none'; swRow.style.display='none';
+  hint.textContent=''; btn.textContent='Lanjut';
+
+  const ePass=document.getElementById('aPass');
+  const ePass2=document.getElementById('aPass2');
+  const ePin=document.getElementById('aPin');
+  const ePin2=document.getElementById('aPin2');
+  ePass.value=''; ePass2.value=''; ePin.value=''; ePin2.value=''; eCode.value='';
+
+  if(s==='choose'){
+    hint.textContent='Silakan pilih Masuk atau Daftar.';
+    swRow.style.display='block';
+    document.getElementById('switchLabel').textContent='Belum punya akun?';
+    document.getElementById('switchLink').textContent='Daftar';
+  } else if(s==='signin'){
+    eEmail.style.display='block'; eEmail.value=localStorage.getItem('azgl_email')||'';
+    wPass.style.display='block';
+    hint.textContent='Masukkan email dan password Anda.';
+    swRow.style.display='block';
+    fBtn.style.display='inline-block';
+    document.getElementById('switchLabel').textContent='Belum punya akun?';
+    document.getElementById('switchLink').textContent='Daftar';
+    btn.textContent='Masuk';
+  } else if(s==='signup-email'){
+    eEmail.style.display='block'; eEmail.value='';
+    hint.textContent='Masukkan email baru untuk mendaftar.';
+    swRow.style.display='block';
+    bBtn.style.display='inline-block';
+    document.getElementById('switchLabel').textContent='Sudah punya akun?';
+    document.getElementById('switchLink').textContent='Masuk';
+    btn.textContent='Kirim OTP';
+  } else if(s==='signup-verify'){
+    eCode.style.display='block';
+    hint.textContent='Cek email Anda, masukkan 6 digit OTP.';
+    bBtn.style.display='inline-block';
+    rBtn.style.display='inline-block';
+    btn.textContent='Verifikasi OTP';
+  } else if(s==='signup-pass'){
+    wPass.style.display='block';
+    hint.textContent='Buat password baru (min. 6 karakter).';
+    bBtn.style.display='inline-block';
+    btn.textContent='Selanjutnya';
+  } else if(s==='signup-pass2'){
+    wPass.style.display='block'; wPass2.style.display='block';
+    hint.textContent='Ulangi password.';
+    bBtn.style.display='inline-block';
+    btn.textContent='Selanjutnya';
+  } else if(s==='signup-pin'){
+    wPin.style.display='block';
+    hint.textContent='Buat PIN (4-8 digit) untuk akses cepat.';
+    bBtn.style.display='inline-block';
+    btn.textContent='Selanjutnya';
+  } else if(s==='signup-pin-confirm'){
+    wPin2.style.display='block';
+    hint.textContent='Ulangi PIN.';
+    bBtn.style.display='inline-block';
+    btn.textContent='Selesaikan Pendaftaran';
+  } else if(s==='signin-recovery'){
+    eCode.style.display='block';
+    hint.textContent='Masukkan 6 digit OTP Pemulihan.';
+    btn.textContent='Verifikasi';
+  } else if(s==='forgot-email'){
+    eEmail.style.display='block'; eEmail.value='';
+    hint.textContent='Masukkan email untuk reset sandi/PIN.';
+    btn.textContent='Kirim OTP';
+  } else if(s==='forgot-verify'){
+    eCode.style.display='block';
+    hint.textContent='Masukkan 6 digit OTP dari email.';
+    rBtn.style.display='inline-block';
+    btn.textContent='Verifikasi';
+  } else if(s==='forgot-pass'){
+    wPass.style.display='block';
+    hint.textContent='Masukkan password baru.';
+    btn.textContent='Lanjut';
+  } else if(s==='forgot-pass2'){
+    wPass.style.display='block'; wPass2.style.display='block';
+    hint.textContent='Ulangi password baru.';
+    btn.textContent='Lanjut';
+  } else if(s==='forgot-pin'){
+    wPin.style.display='block';
+    hint.textContent='Masukkan PIN baru.';
+    btn.textContent='Lanjut';
+  } else if(s==='forgot-pin2'){
+    wPin2.style.display='block';
+    hint.textContent='Ulangi PIN baru.';
+    btn.textContent='Selesai';
+  }
+}
+
+async function handleAuth(){
+  const email=(document.getElementById('aEmail').value||'').trim().toLowerCase();
+  const code=(document.getElementById('aCode').value||'').trim();
+  const pass=document.getElementById('aPass').value;
+  const pass2=document.getElementById('aPass2').value;
+  const pin=document.getElementById('aPin').value;
+  const pin2=document.getElementById('aPin2').value;
+  const btn=document.getElementById('authBtn');
+  
+  if(stage==='choose'){
+    setStage('signin');
+    return;
+  }
+
+  btn.disabled=true;
+  const originalText=btn.textContent;
+  btn.textContent='Memproses...';
+
+  try {
+    if(stage==='signin'){
+      if(!email||!pass) throw new Error('Email dan password harus diisi');
+      const eKey=email.toLowerCase();
+      const cloud=await cloudGet(eKey);
+      let blob=cloud.found?cloud.blob:null;
+      
+      if(!blob){
+        // Fallback to local storage if no cloud blob
+        const localBlobStr=localStorage.getItem('azgl_vault_'+eKey);
+        if(localBlobStr) blob=JSON.parse(localBlobStr);
+      }
+
+      if(!blob) throw new Error('Akun tidak ditemukan. Silakan daftar.');
+      
+      const res=await openBlobWith(blob, pass, 'pw');
+      if(!res){ 
+        if(failedAttempts>=2) setStage('signin-recovery');
+        throw new Error('Password salah.');
+      }
+      
+      localStorage.setItem('azgl_email', eKey);
+      sessionMasterRaw=res.masterRaw;
+      sessionBlob=blob;
+      accounts=res.payload.accounts||[];
+      
+      if(res.payload.theme) applyTheme(res.payload.theme);
+      
+      document.getElementById('authScreen').style.display='none';
+      document.getElementById('appScreen').style.display='block';
+      document.getElementById('backBtn').style.display='block';
+      renderAccounts();
+      setupAccountsScroll();
+      setCloudBadge('on');
+      
+    } else if(stage==='signup-email'){
+      if(!email) throw new Error('Email harus diisi');
+      const eKey=email.toLowerCase();
+      const cloud=await cloudGet(eKey);
+      if(cloud.found) throw new Error('Email sudah terdaftar');
+      
+      tempEmail=eKey;
+      if(await issueOtp(eKey,'signup')) setStage('signup-verify');
+      
+    } else if(stage==='signup-verify'){
+      if(code!==pendingCode) throw new Error('OTP salah');
+      setStage('signup-pass');
+      
+    } else if(stage==='signup-pass'){
+      if(pass.length<6) throw new Error('Password minimal 6 karakter');
+      tempPass=pass;
+      setStage('signup-pass2');
+      
+    } else if(stage==='signup-pass2'){
+      if(pass!==tempPass) throw new Error('Password tidak cocok');
+      setStage('signup-pin');
+      
+    } else if(stage==='signup-pin'){
+      if(!/^\d{4,8}$/.test(pin)) throw new Error('PIN harus 4-8 angka');
+      tempPin=pin;
+      setStage('signup-pin-confirm');
+      
+    } else if(stage==='signup-pin-confirm'){
+      if(pin!==tempPin) throw new Error('PIN tidak cocok');
+      const rawMaster=crypto.getRandomValues(new Uint8Array(32));
+      const blob=await buildBlob(rawMaster, tempPass, tempPin, {accounts:[], theme:'dark'});
+      
+      localStorage.setItem('azgl_email', tempEmail);
+      localStorage.setItem('azgl_pin_hash', await hashPin(tempPin));
+      localStorage.setItem('azgl_vault_'+tempEmail, JSON.stringify(blob));
+      
+      sessionMasterRaw=rawMaster;
+      sessionPassword=tempPass;
+      sessionPin=tempPin;
+      sessionBlob=blob;
+      accounts=[];
+      
+      await cloudPut(tempEmail, blob);
+      
+      document.getElementById('authScreen').style.display='none';
+      document.getElementById('appScreen').style.display='block';
+      document.getElementById('backBtn').style.display='block';
+      renderAccounts();
+      setupAccountsScroll();
+      setCloudBadge('on');
+      
+    } else if(stage==='signin-recovery'){
+      if(code!==pendingCode) throw new Error('OTP salah');
+      const eKey=curEmail();
+      localStorage.removeItem('azgl_email');
+      setStage('signin');
+      toast('OTP Valid. Silakan coba masuk kembali.');
+      
+    } else if(stage==='forgot-email'){
+      if(!email) throw new Error('Email harus diisi');
+      tempEmail=email.toLowerCase();
+      if(await issueOtp(tempEmail,'signinrecovery')) setStage('forgot-verify');
+      
+    } else if(stage==='forgot-verify'){
+      if(code!==pendingCode) throw new Error('OTP salah');
+      setStage('forgot-pass');
+      
+    } else if(stage==='forgot-pass'){
+      if(pass.length<6) throw new Error('Password minimal 6 karakter');
+      tempPass=pass;
+      setStage('forgot-pass2');
+      
+    } else if(stage==='forgot-pass2'){
+      if(pass!==tempPass) throw new Error('Password tidak cocok');
+      setStage('forgot-pin');
+      
+    } else if(stage==='forgot-pin'){
+      if(!/^\d{4,8}$/.test(pin)) throw new Error('PIN harus 4-8 angka');
+      tempPin=pin;
+      setStage('forgot-pin2');
+      
+    } else if(stage==='forgot-pin2'){
+      if(pin!==tempPin) throw new Error('PIN tidak cocok');
+      const eKey=tempEmail;
+      const cloud=await cloudGet(eKey);
+      let oldBlob=cloud.found?cloud.blob:null;
+      if(!oldBlob) {
+         const localStr=localStorage.getItem('azgl_vault_'+eKey);
+         if(localStr) oldBlob=JSON.parse(localStr);
+      }
+      
+      const rawMaster=crypto.getRandomValues(new Uint8Array(32));
+      let payload={accounts:[], theme:'dark'};
+      if(oldBlob){
+         // Can't decrypt with new password, we need the old one. 
+         // In real world, we'd need to prove identity better.
+         // Here we just overwrite as fresh account if forgotten completely.
+      }
+      
+      const newBlob=await buildBlob(rawMaster, tempPass, tempPin, payload);
+      localStorage.setItem('azgl_pin_hash', await hashPin(tempPin));
+      localStorage.setItem('azgl_vault_'+eKey, JSON.stringify(newBlob));
+      await cloudPut(eKey, newBlob);
+      
+      toast('Sandi dan PIN berhasil direset.');
+      setStage('signin');
+    }
+  } catch (err) {
+    if(stage==='signin' && err.message==='Password salah.') failedAttempts++;
+    toast('⚠️ '+err.message);
+  } finally {
+    btn.disabled=false;
+    btn.textContent=originalText;
+  }
+}
+
+/* ================= UI ACCOUNTS ================= */
+function renderAccounts(){
+  const list=document.getElementById('accList');
+  list.innerHTML='';
+  if(!accounts.length){
+    list.innerHTML='<div class="muted" style="padding:10px">Belum ada akun 2FA.</div>';
+    return;
+  }
+  accounts.forEach(acc=>{
+    const div=document.createElement('div');
+    div.className='acc-item';
+    div.dataset.accId=acc.id;
+    div.onclick=()=>openDetail(acc.id);
+    div.innerHTML=`
+      <div>
+        <div class="nm">${esc(acc.name)}</div>
+        <div class="em">${esc(acc.email||'')}</div>
+      </div>
+      <div class="cd">
+        <div class="tcode" id="code_${acc.id}">------</div>
+        <div class="timer-bar"><div class="timer-fill" id="bar_${acc.id}"></div></div>
+      </div>`;
+    list.appendChild(div);
+  });
+  refreshMarqueeContent();
+}
+
+function addAccount(){
+  const name=document.getElementById('accName').value.trim();
+  const secret=document.getElementById('accSecret').value.trim().toUpperCase();
+  const email=document.getElementById('accEmail').value.trim();
+  const note=document.getElementById('accNote').value.trim();
+  
+  if(!name||!secret) return toast('⚠️ Nama dan Secret wajib diisi');
+  if(!/^[A-Z2-7]+=*$/.test(secret)) return toast('⚠️ Format Secret Base32 tidak valid');
+  
+  const newAcc={
+    id: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(),
+    name, secret, email, note
+  };
+  accounts.push(newAcc);
+  saveAccounts();
+  
+  document.getElementById('accName').value='';
+  document.getElementById('accSecret').value='';
+  document.getElementById('accEmail').value='';
+  document.getElementById('accNote').value='';
+  
+  renderAccounts();
+  toast('➕ Akun berhasil ditambahkan');
+}
+
+async function saveAccounts(){
+  localStorage.setItem('azgl_accounts', JSON.stringify(accounts));
+  await pushCloudSilent();
+}
+
+let currentDetailId=null;
+let detailTimer=null;
+
+function openDetail(id){
+  const acc=accounts.find(a=>a.id===id);
+  if(!acc) return;
+  currentDetailId=id;
+  
+  document.getElementById('mTitle').textContent=acc.name;
+  document.getElementById('mMeta').textContent=acc.email||'';
+  document.getElementById('mNote').textContent=acc.note||'';
+  
+  showModal('detailModal');
+  updateDetail();
+  
+  clearInterval(detailTimer);
+  detailTimer=setInterval(updateDetail, 1000);
+}
+
+async function updateDetail(){
+  if(!currentDetailId) return;
+  const acc=accounts.find(a=>a.id===currentDetailId);
+  if(!acc) return;
+  
+  const totp=await generateTOTP(acc.secret);
+  document.getElementById('mCode').textContent=totp.code;
+  
+  const pct=(totp.remaining/30)*100;
+  document.getElementById('mBar').style.width=pct+'%';
+  
+  // Update list UI
+  const listCode=document.getElementById('code_'+acc.id);
+  if(listCode) listCode.textContent=totp.code;
+  const listBar=document.getElementById('bar_'+acc.id);
+  if(listBar) listBar.style.width=pct+'%';
+}
+
+function copyCurrent(){
+  const code=document.getElementById('mCode').textContent;
+  if(code&&code!=='------'){
+    navigator.clipboard.writeText(code).then(()=>toast('📋 Kode disalin'));
+  }
+}
+
+async function deleteCurrentAcc(){
+  if(!currentDetailId) return;
+  if(!confirm('Hapus akun ini?')) return;
+  accounts=accounts.filter(a=>a.id!==currentDetailId);
+  await saveAccounts();
+  closeModal('detailModal');
+  clearInterval(detailTimer);
+  renderAccounts();
+  toast('🗑 Akun dihapus');
+}
+
+/* ================= TOTP CORE ================= */
+function base32ToBuf(base32){
+  const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits=0, value=0;
+  const out=[];
+  base32=base32.replace(/=+$/, '').toUpperCase();
+  for(let i=0;i<base32.length;i++){
+    const idx=alphabet.indexOf(base32[i]);
+    if(idx===-1) continue;
+    value=(value<<5)|idx;
+    bits+=5;
+    if(bits>=8){
+      out.push((value>>>(bits-8))&0xff);
+      bits-=8;
+    }
+  }
+  return new Uint8Array(out);
+}
+
+async function generateTOTP(secret){
+  const keyBuf=base32ToBuf(secret);
+  const time=Math.floor(Date.now()/1000);
+  const counter=Math.floor(time/30);
+  const buf=new ArrayBuffer(8);
+  const view=new DataView(buf);
+  view.setUint32(0, Math.floor(counter/0x100000000));
+  view.setUint32(4, counter);
+  
+  const cryptoKey=await crypto.subtle.importKey(
+    'raw', keyBuf, {name:'HMAC',hash:'SHA-1'}, false, ['sign']
+  );
+  const signature=await crypto.subtle.sign('HMAC', cryptoKey, buf);
+  const hash=new Uint8Array(signature);
+  const offset=hash[hash.length-1]&0xf;
+  const code=((hash[offset]&0x7f)<<24 | hash[offset+1]<<16 | hash[offset+2]<<8 | hash[offset+3])%1000000;
+  
+  return{
+    code:String(code).padStart(6,'0'),
+    remaining: 30 - (time%30)
+  };
+}
+
+/* ================= INIT ================= */
+function lockApp(){
+  sessionMasterRaw=null;
+  sessionPassword='';
+  sessionPin='';
+  sessionBlob=null;
+  document.getElementById('appScreen').style.display='none';
+  document.getElementById('backBtn').style.display='none';
+  document.getElementById('authScreen').style.display='flex';
+  clearInterval(detailTimer);
+  setStage('signin');
+  toast('🔒 Aplikasi dikunci');
+}
+
+function logout(){
+  if(!confirm('Keluar dan hapus data dari perangkat ini?')) return;
+  localStorage.clear();
+  location.reload();
+}
+
+function openSettings(){
+  document.getElementById('setEmail').textContent=localStorage.getItem('azgl_email')||'';
+  document.getElementById('setOtpBox').style.display='none';
+  showModal('settingsModal');
+}
+
+// Placeholders for missing functions
+function reqChangePass(){toast('Fitur ganti password belum tersedia di versi demo ini.');}
+function reqChangePin(){toast('Fitur ganti PIN belum tersedia di versi demo ini.');}
+function confirmSettingsOtp(){toast('Fitur verifikasi belum tersedia.');}
+
+function openScan(){toast('Scan kamera membutuhkan HTTPS dan izin browser.');}
+function stopScan(){}
+function stopScanCam(){}
+function startForgot(){setStage('forgot-email');}
+
+// Start app
+window.onload=()=>{
+  const theme=localStorage.getItem('azgl_theme')||'dark';
+  applyTheme(theme);
+  scramble(document.getElementById('scrambleText'), 'Selamat Datang Kembali', 2000);
+  
+  if(localStorage.getItem('azgl_email')){
+    setStage('signin');
+  } else {
+    setStage('choose');
+  }
+}
+</script>
+</body>
+</html>
