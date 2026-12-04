@@ -1,9 +1,0 @@
-{
-  "name": "azgl-authenticator",
-  "version": "1.0.0",
-  "private": true,
-  "description": "AZGL Authenticator - Cloudflare Pages Version",
-  "scripts": {
-    "dev": "npx wrangler pages dev ."
-  }
-}
