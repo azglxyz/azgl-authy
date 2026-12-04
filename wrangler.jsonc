@@ -1,13 +1,5 @@
 {
-  "name": "azgl-authy",
-  "compatibility_date": "2026-12-01",
-  "assets": {
-    "directory": "./AZLGAUTHENTHICATOR"
-  },
-  "routes": [
-    {
-      "pattern": "azglauthy.pages.dev/*",
-      "zone_name": "azglxyz.com"
-    }
-  ]
+  "functions": {
+    "includes": ["/functions/**"]
+  }
 }
