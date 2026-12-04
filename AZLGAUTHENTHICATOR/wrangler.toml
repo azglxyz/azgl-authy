@@ -1,9 +1,0 @@
-# wrangler.toml — Konfigurasi untuk Cloudflare Pages
-name = "azgl-authenticator"
-compatibility_date = "2025-01-01"
-pages_build_output_dir = "."
-
-# Catatan: 
-# Jangan masukkan ID KV di sini jika kamu deploy via GitHub/Dashboard.
-# ID KV akan otomatis terbaca dari menu Settings Cloudflare (KV namespace bindings).
-# File ini hanya digunakan jika kamu melakukan deploy via Terminal (CLI).
