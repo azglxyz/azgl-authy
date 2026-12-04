@@ -455,7 +455,526 @@ async function resendOtp(){
   if(await issueOtp(email,pendingPurpose))toast('📬 OTP dikirim ulang ke '+email);
 }
 
-/* ================= STATE & STAGE AUTH ================= */
+/* ================= STATE & STAGE AUTH (LENGKAP) ================= */
 let stage='choose',failedAttempts=0,lastAttempt=null,tempEmail='',tempPass='',tempPin='',pendingOpen=null;
 
-const STAGE_BACK={'signin-recovery':'signin','signup-email':'choose','signup-verify':'signup-email','signup-pass':'signup-verify','signup-pass2':'signup-pass','signup-pin':'signup-pass2','signup-pin-confirm':'signup-pin','forgot-email':'signin','forgot-
+const STAGE_BACK={
+  'signin-recovery':'signin',
+  'signup-email':'choose',
+  'signup-verify':'signup-email',
+  'signup-pass':'signup-verify',
+  'signup-pass2':'signup-pass',
+  'signup-pin':'signup-pass2',
+  'signup-pin-confirm':'signup-pin',
+  'forgot-email':'signin',
+  'forgot-verify':'forgot-email',
+  'forgot-pass':'forgot-verify',
+  'forgot-pass2':'forgot-pass',
+  'forgot-pin':'forgot-email',
+  'forgot-pin2':'forgot-pin'
+};
+
+let accounts=JSON.parse(localStorage.getItem('azgl_accounts')||'[]');
+
+function curEmail(){return localStorage.getItem('azgl_email')||tempEmail;}
+
+function switchMode(){
+  if(stage==='choose') setStage('signup-email');
+  else setStage('choose');
+}
+
+function startForgot(){ setStage('forgot-email'); }
+
+function goBack(){
+  const prev=STAGE_BACK[stage];
+  if(prev) setStage(prev);
+  else setStage('choose');
+}
+
+function setStage(s){
+  stage=s;
+  const isSignup=s.startsWith('signup');
+  const isForgot=s.startsWith('forgot');
+  const isRecovery=s==='signin-recovery';
+  
+  const btn=document.getElementById('authBtn');
+  const hint=document.getElementById('authHint');
+  const eEmail=document.getElementById('aEmail');
+  const eCode=document.getElementById('aCode');
+  const wPass=document.getElementById('wrapPass');
+  const wPass2=document.getElementById('wrapPass2');
+  const wPin=document.getElementById('wrapPin');
+  const wPin2=document.getElementById('wrapPin2');
+  const rBtn=document.getElementById('resendBtn');
+  const fBtn=document.getElementById('forgotBtn');
+  const bBtn=document.getElementById('backBtnAuth');
+  const swRow=document.getElementById('switchRow');
+
+  // Reset visibility
+  eEmail.style.display='none'; eCode.style.display='none';
+  wPass.style.display='none'; wPass2.style.display='none';
+  wPin.style.display='none'; wPin2.style.display='none';
+  rBtn.style.display='none'; fBtn.style.display='none';
+  bBtn.style.display='none'; swRow.style.display='none';
+  hint.textContent=''; btn.textContent='Lanjut';
+
+  const ePass=document.getElementById('aPass');
+  const ePass2=document.getElementById('aPass2');
+  const ePin=document.getElementById('aPin');
+  const ePin2=document.getElementById('aPin2');
+  ePass.value=''; ePass2.value=''; ePin.value=''; ePin2.value=''; eCode.value='';
+
+  if(s==='choose'){
+    hint.textContent='Silakan pilih Masuk atau Daftar.';
+    swRow.style.display='block';
+    document.getElementById('switchLabel').textContent='Belum punya akun?';
+    document.getElementById('switchLink').textContent='Daftar';
+  } else if(s==='signin'){
+    eEmail.style.display='block'; eEmail.value=localStorage.getItem('azgl_email')||'';
+    wPass.style.display='block';
+    hint.textContent='Masukkan email dan password Anda.';
+    swRow.style.display='block';
+    fBtn.style.display='inline-block';
+    document.getElementById('switchLabel').textContent='Belum punya akun?';
+    document.getElementById('switchLink').textContent='Daftar';
+    btn.textContent='Masuk';
+  } else if(s==='signup-email'){
+    eEmail.style.display='block'; eEmail.value='';
+    hint.textContent='Masukkan email baru untuk mendaftar.';
+    swRow.style.display='block';
+    bBtn.style.display='inline-block';
+    document.getElementById('switchLabel').textContent='Sudah punya akun?';
+    document.getElementById('switchLink').textContent='Masuk';
+    btn.textContent='Kirim OTP';
+  } else if(s==='signup-verify'){
+    eCode.style.display='block';
+    hint.textContent='Cek email Anda, masukkan 6 digit OTP.';
+    bBtn.style.display='inline-block';
+    rBtn.style.display='inline-block';
+    btn.textContent='Verifikasi OTP';
+  } else if(s==='signup-pass'){
+    wPass.style.display='block';
+    hint.textContent='Buat password baru (min. 6 karakter).';
+    bBtn.style.display='inline-block';
+    btn.textContent='Selanjutnya';
+  } else if(s==='signup-pass2'){
+    wPass.style.display='block'; wPass2.style.display='block';
+    hint.textContent='Ulangi password.';
+    bBtn.style.display='inline-block';
+    btn.textContent='Selanjutnya';
+  } else if(s==='signup-pin'){
+    wPin.style.display='block';
+    hint.textContent='Buat PIN (4-8 digit) untuk akses cepat.';
+    bBtn.style.display='inline-block';
+    btn.textContent='Selanjutnya';
+  } else if(s==='signup-pin-confirm'){
+    wPin2.style.display='block';
+    hint.textContent='Ulangi PIN.';
+    bBtn.style.display='inline-block';
+    btn.textContent='Selesaikan Pendaftaran';
+  } else if(s==='signin-recovery'){
+    eCode.style.display='block';
+    hint.textContent='Masukkan 6 digit OTP Pemulihan.';
+    btn.textContent='Verifikasi';
+  } else if(s==='forgot-email'){
+    eEmail.style.display='block'; eEmail.value='';
+    hint.textContent='Masukkan email untuk reset sandi/PIN.';
+    btn.textContent='Kirim OTP';
+  } else if(s==='forgot-verify'){
+    eCode.style.display='block';
+    hint.textContent='Masukkan 6 digit OTP dari email.';
+    rBtn.style.display='inline-block';
+    btn.textContent='Verifikasi';
+  } else if(s==='forgot-pass'){
+    wPass.style.display='block';
+    hint.textContent='Masukkan password baru.';
+    btn.textContent='Lanjut';
+  } else if(s==='forgot-pass2'){
+    wPass.style.display='block'; wPass2.style.display='block';
+    hint.textContent='Ulangi password baru.';
+    btn.textContent='Lanjut';
+  } else if(s==='forgot-pin'){
+    wPin.style.display='block';
+    hint.textContent='Masukkan PIN baru.';
+    btn.textContent='Lanjut';
+  } else if(s==='forgot-pin2'){
+    wPin2.style.display='block';
+    hint.textContent='Ulangi PIN baru.';
+    btn.textContent='Selesai';
+  }
+}
+
+async function handleAuth(){
+  const email=(document.getElementById('aEmail').value||'').trim().toLowerCase();
+  const code=(document.getElementById('aCode').value||'').trim();
+  const pass=document.getElementById('aPass').value;
+  const pass2=document.getElementById('aPass2').value;
+  const pin=document.getElementById('aPin').value;
+  const pin2=document.getElementById('aPin2').value;
+  const btn=document.getElementById('authBtn');
+  
+  if(stage==='choose'){
+    setStage('signin');
+    return;
+  }
+
+  btn.disabled=true;
+  const originalText=btn.textContent;
+  btn.textContent='Memproses...';
+
+  try {
+    if(stage==='signin'){
+      if(!email||!pass) throw new Error('Email dan password harus diisi');
+      const eKey=email.toLowerCase();
+      const cloud=await cloudGet(eKey);
+      let blob=cloud.found?cloud.blob:null;
+      
+      if(!blob){
+        // Fallback to local storage if no cloud blob
+        const localBlobStr=localStorage.getItem('azgl_vault_'+eKey);
+        if(localBlobStr) blob=JSON.parse(localBlobStr);
+      }
+
+      if(!blob) throw new Error('Akun tidak ditemukan. Silakan daftar.');
+      
+      const res=await openBlobWith(blob, pass, 'pw');
+      if(!res){ 
+        if(failedAttempts>=2) setStage('signin-recovery');
+        throw new Error('Password salah.');
+      }
+      
+      localStorage.setItem('azgl_email', eKey);
+      sessionMasterRaw=res.masterRaw;
+      sessionBlob=blob;
+      accounts=res.payload.accounts||[];
+      
+      if(res.payload.theme) applyTheme(res.payload.theme);
+      
+      document.getElementById('authScreen').style.display='none';
+      document.getElementById('appScreen').style.display='block';
+      document.getElementById('backBtn').style.display='block';
+      renderAccounts();
+      setupAccountsScroll();
+      setCloudBadge('on');
+      
+    } else if(stage==='signup-email'){
+      if(!email) throw new Error('Email harus diisi');
+      const eKey=email.toLowerCase();
+      const cloud=await cloudGet(eKey);
+      if(cloud.found) throw new Error('Email sudah terdaftar');
+      
+      tempEmail=eKey;
+      if(await issueOtp(eKey,'signup')) setStage('signup-verify');
+      
+    } else if(stage==='signup-verify'){
+      if(code!==pendingCode) throw new Error('OTP salah');
+      setStage('signup-pass');
+      
+    } else if(stage==='signup-pass'){
+      if(pass.length<6) throw new Error('Password minimal 6 karakter');
+      tempPass=pass;
+      setStage('signup-pass2');
+      
+    } else if(stage==='signup-pass2'){
+      if(pass!==tempPass) throw new Error('Password tidak cocok');
+      setStage('signup-pin');
+      
+    } else if(stage==='signup-pin'){
+      if(!/^\d{4,8}$/.test(pin)) throw new Error('PIN harus 4-8 angka');
+      tempPin=pin;
+      setStage('signup-pin-confirm');
+      
+    } else if(stage==='signup-pin-confirm'){
+      if(pin!==tempPin) throw new Error('PIN tidak cocok');
+      const rawMaster=crypto.getRandomValues(new Uint8Array(32));
+      const blob=await buildBlob(rawMaster, tempPass, tempPin, {accounts:[], theme:'dark'});
+      
+      localStorage.setItem('azgl_email', tempEmail);
+      localStorage.setItem('azgl_pin_hash', await hashPin(tempPin));
+      localStorage.setItem('azgl_vault_'+tempEmail, JSON.stringify(blob));
+      
+      sessionMasterRaw=rawMaster;
+      sessionPassword=tempPass;
+      sessionPin=tempPin;
+      sessionBlob=blob;
+      accounts=[];
+      
+      await cloudPut(tempEmail, blob);
+      
+      document.getElementById('authScreen').style.display='none';
+      document.getElementById('appScreen').style.display='block';
+      document.getElementById('backBtn').style.display='block';
+      renderAccounts();
+      setupAccountsScroll();
+      setCloudBadge('on');
+      
+    } else if(stage==='signin-recovery'){
+      if(code!==pendingCode) throw new Error('OTP salah');
+      const eKey=curEmail();
+      localStorage.removeItem('azgl_email');
+      setStage('signin');
+      toast('OTP Valid. Silakan coba masuk kembali.');
+      
+    } else if(stage==='forgot-email'){
+      if(!email) throw new Error('Email harus diisi');
+      tempEmail=email.toLowerCase();
+      if(await issueOtp(tempEmail,'signinrecovery')) setStage('forgot-verify');
+      
+    } else if(stage==='forgot-verify'){
+      if(code!==pendingCode) throw new Error('OTP salah');
+      setStage('forgot-pass');
+      
+    } else if(stage==='forgot-pass'){
+      if(pass.length<6) throw new Error('Password minimal 6 karakter');
+      tempPass=pass;
+      setStage('forgot-pass2');
+      
+    } else if(stage==='forgot-pass2'){
+      if(pass!==tempPass) throw new Error('Password tidak cocok');
+      setStage('forgot-pin');
+      
+    } else if(stage==='forgot-pin'){
+      if(!/^\d{4,8}$/.test(pin)) throw new Error('PIN harus 4-8 angka');
+      tempPin=pin;
+      setStage('forgot-pin2');
+      
+    } else if(stage==='forgot-pin2'){
+      if(pin!==tempPin) throw new Error('PIN tidak cocok');
+      const eKey=tempEmail;
+      const cloud=await cloudGet(eKey);
+      let oldBlob=cloud.found?cloud.blob:null;
+      if(!oldBlob) {
+         const localStr=localStorage.getItem('azgl_vault_'+eKey);
+         if(localStr) oldBlob=JSON.parse(localStr);
+      }
+      
+      const rawMaster=crypto.getRandomValues(new Uint8Array(32));
+      let payload={accounts:[], theme:'dark'};
+      if(oldBlob){
+         // Can't decrypt with new password, we need the old one. 
+         // In real world, we'd need to prove identity better.
+         // Here we just overwrite as fresh account if forgotten completely.
+      }
+      
+      const newBlob=await buildBlob(rawMaster, tempPass, tempPin, payload);
+      localStorage.setItem('azgl_pin_hash', await hashPin(tempPin));
+      localStorage.setItem('azgl_vault_'+eKey, JSON.stringify(newBlob));
+      await cloudPut(eKey, newBlob);
+      
+      toast('Sandi dan PIN berhasil direset.');
+      setStage('signin');
+    }
+  } catch (err) {
+    if(stage==='signin' && err.message==='Password salah.') failedAttempts++;
+    toast('⚠️ '+err.message);
+  } finally {
+    btn.disabled=false;
+    btn.textContent=originalText;
+  }
+}
+
+/* ================= UI ACCOUNTS ================= */
+function renderAccounts(){
+  const list=document.getElementById('accList');
+  list.innerHTML='';
+  if(!accounts.length){
+    list.innerHTML='<div class="muted" style="padding:10px">Belum ada akun 2FA.</div>';
+    return;
+  }
+  accounts.forEach(acc=>{
+    const div=document.createElement('div');
+    div.className='acc-item';
+    div.dataset.accId=acc.id;
+    div.onclick=()=>openDetail(acc.id);
+    div.innerHTML=`
+      <div>
+        <div class="nm">${esc(acc.name)}</div>
+        <div class="em">${esc(acc.email||'')}</div>
+      </div>
+      <div class="cd">
+        <div class="tcode" id="code_${acc.id}">------</div>
+        <div class="timer-bar"><div class="timer-fill" id="bar_${acc.id}"></div></div>
+      </div>`;
+    list.appendChild(div);
+  });
+  refreshMarqueeContent();
+}
+
+function addAccount(){
+  const name=document.getElementById('accName').value.trim();
+  const secret=document.getElementById('accSecret').value.trim().toUpperCase();
+  const email=document.getElementById('accEmail').value.trim();
+  const note=document.getElementById('accNote').value.trim();
+  
+  if(!name||!secret) return toast('⚠️ Nama dan Secret wajib diisi');
+  if(!/^[A-Z2-7]+=*$/.test(secret)) return toast('⚠️ Format Secret Base32 tidak valid');
+  
+  const newAcc={
+    id: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(),
+    name, secret, email, note
+  };
+  accounts.push(newAcc);
+  saveAccounts();
+  
+  document.getElementById('accName').value='';
+  document.getElementById('accSecret').value='';
+  document.getElementById('accEmail').value='';
+  document.getElementById('accNote').value='';
+  
+  renderAccounts();
+  toast('➕ Akun berhasil ditambahkan');
+}
+
+async function saveAccounts(){
+  localStorage.setItem('azgl_accounts', JSON.stringify(accounts));
+  await pushCloudSilent();
+}
+
+let currentDetailId=null;
+let detailTimer=null;
+
+function openDetail(id){
+  const acc=accounts.find(a=>a.id===id);
+  if(!acc) return;
+  currentDetailId=id;
+  
+  document.getElementById('mTitle').textContent=acc.name;
+  document.getElementById('mMeta').textContent=acc.email||'';
+  document.getElementById('mNote').textContent=acc.note||'';
+  
+  showModal('detailModal');
+  updateDetail();
+  
+  clearInterval(detailTimer);
+  detailTimer=setInterval(updateDetail, 1000);
+}
+
+async function updateDetail(){
+  if(!currentDetailId) return;
+  const acc=accounts.find(a=>a.id===currentDetailId);
+  if(!acc) return;
+  
+  const totp=await generateTOTP(acc.secret);
+  document.getElementById('mCode').textContent=totp.code;
+  
+  const pct=(totp.remaining/30)*100;
+  document.getElementById('mBar').style.width=pct+'%';
+  
+  // Update list UI
+  const listCode=document.getElementById('code_'+acc.id);
+  if(listCode) listCode.textContent=totp.code;
+  const listBar=document.getElementById('bar_'+acc.id);
+  if(listBar) listBar.style.width=pct+'%';
+}
+
+function copyCurrent(){
+  const code=document.getElementById('mCode').textContent;
+  if(code&&code!=='------'){
+    navigator.clipboard.writeText(code).then(()=>toast('📋 Kode disalin'));
+  }
+}
+
+async function deleteCurrentAcc(){
+  if(!currentDetailId) return;
+  if(!confirm('Hapus akun ini?')) return;
+  accounts=accounts.filter(a=>a.id!==currentDetailId);
+  await saveAccounts();
+  closeModal('detailModal');
+  clearInterval(detailTimer);
+  renderAccounts();
+  toast('🗑 Akun dihapus');
+}
+
+/* ================= TOTP CORE ================= */
+function base32ToBuf(base32){
+  const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits=0, value=0;
+  const out=[];
+  base32=base32.replace(/=+$/, '').toUpperCase();
+  for(let i=0;i<base32.length;i++){
+    const idx=alphabet.indexOf(base32[i]);
+    if(idx===-1) continue;
+    value=(value<<5)|idx;
+    bits+=5;
+    if(bits>=8){
+      out.push((value>>>(bits-8))&0xff);
+      bits-=8;
+    }
+  }
+  return new Uint8Array(out);
+}
+
+async function generateTOTP(secret){
+  const keyBuf=base32ToBuf(secret);
+  const time=Math.floor(Date.now()/1000);
+  const counter=Math.floor(time/30);
+  const buf=new ArrayBuffer(8);
+  const view=new DataView(buf);
+  view.setUint32(0, Math.floor(counter/0x100000000));
+  view.setUint32(4, counter);
+  
+  const cryptoKey=await crypto.subtle.importKey(
+    'raw', keyBuf, {name:'HMAC',hash:'SHA-1'}, false, ['sign']
+  );
+  const signature=await crypto.subtle.sign('HMAC', cryptoKey, buf);
+  const hash=new Uint8Array(signature);
+  const offset=hash[hash.length-1]&0xf;
+  const code=((hash[offset]&0x7f)<<24 | hash[offset+1]<<16 | hash[offset+2]<<8 | hash[offset+3])%1000000;
+  
+  return{
+    code:String(code).padStart(6,'0'),
+    remaining: 30 - (time%30)
+  };
+}
+
+/* ================= INIT ================= */
+function lockApp(){
+  sessionMasterRaw=null;
+  sessionPassword='';
+  sessionPin='';
+  sessionBlob=null;
+  document.getElementById('appScreen').style.display='none';
+  document.getElementById('backBtn').style.display='none';
+  document.getElementById('authScreen').style.display='flex';
+  clearInterval(detailTimer);
+  setStage('signin');
+  toast('🔒 Aplikasi dikunci');
+}
+
+function logout(){
+  if(!confirm('Keluar dan hapus data dari perangkat ini?')) return;
+  localStorage.clear();
+  location.reload();
+}
+
+function openSettings(){
+  document.getElementById('setEmail').textContent=localStorage.getItem('azgl_email')||'';
+  document.getElementById('setOtpBox').style.display='none';
+  showModal('settingsModal');
+}
+
+// Placeholders for missing functions
+function reqChangePass(){toast('Fitur ganti password belum tersedia di versi demo ini.');}
+function reqChangePin(){toast('Fitur ganti PIN belum tersedia di versi demo ini.');}
+function confirmSettingsOtp(){toast('Fitur verifikasi belum tersedia.');}
+
+function openScan(){toast('Scan kamera membutuhkan HTTPS dan izin browser.');}
+function stopScan(){}
+function stopScanCam(){}
+function startForgot(){setStage('forgot-email');}
+
+// Start app
+window.onload=()=>{
+  const theme=localStorage.getItem('azgl_theme')||'dark';
+  applyTheme(theme);
+  scramble(document.getElementById('scrambleText'), 'Selamat Datang Kembali', 2000);
+  
+  if(localStorage.getItem('azgl_email')){
+    setStage('signin');
+  } else {
+    setStage('choose');
+  }
+}
+</script>
+</body>
+</html>
